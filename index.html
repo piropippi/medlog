@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>服用記録</title>
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2A9D8F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="服用記録">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <style>
+    /* ===== CSS Variables ===== */
+    :root {
+      --color-primary: #2A9D8F;
+      --color-primary-dark: #1E7268;
+      --color-primary-light: #E8F7F5;
+      --color-accent: #E76F51;
+      --color-accent-dark: #C85A3C;
+      --color-bg: #F4F7F6;
+      --color-surface: #FFFFFF;
+      --color-border: #E0E8E6;
+      --color-text-primary: #1A2E2B;
+      --color-text-secondary: #5A7A76;
+      --color-text-muted: #8FA8A4;
+      --color-error: #D62828;
+      --color-supplement: #2A9D8F;
+      --color-medicine: #E76F51;
+      --shadow-card: 0 2px 8px rgba(42,157,143,0.08), 0 1px 3px rgba(0,0,0,0.06);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --transition: 0.18s ease;
+    }
+
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ===== Layout ===== */
+    .app-wrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+
+    /* ===== Header ===== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--color-primary);
+      margin: 0 -12px;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(42,157,143,0.3);
+    }
+
+    .app-title {
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .header-badge {
+      background: var(--color-accent);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      min-width: 28px;
+      text-align: center;
+      transition: transform var(--transition);
+    }
+
+    .header-badge.bump {
+      animation: bump 0.3s ease;
+    }
+
+    @keyframes bump {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+
+    /* ===== Card Surface ===== */
+    .card {
+      background: var(--color-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    /* ===== Form ===== */
+    .form-section {}
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 5px;
+      letter-spacing: 0.03em;
+    }
+
+    input[type="text"],
+    input[type="datetime-local"],
+    textarea {
+      width: 100%;
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: var(--color-text-primary);
+      background: #fff;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    input[type="text"]:focus,
+    input[type="datetime-local"]:focus,
+    textarea:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(42,157,143,0.15);
+    }
+
+    input[type="text"].error,
+    input[type="datetime-local"].error {
+      border-color: var(--color-error);
+      box-shadow: 0 0 0 3px rgba(214,40,40,0.12);
+    }
+
+    .error-msg {
+      font-size: 0.72rem;
+      color: var(--color-error);
+      margin-top: 3px;
+      min-height: 16px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+      line-height: 1.5;
+    }
+
+    /* Category radio */
+    .category-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .category-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+    }
+
+    .category-option input[type="radio"] { display: none; }
+
+    .cat-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--color-border);
+      transition: border-color var(--transition), background var(--transition);
+      flex-shrink: 0;
+    }
+
+    .category-option.medicine .cat-dot  { border-color: var(--color-accent); }
+    .category-option.supplement .cat-dot { border-color: var(--color-supplement); }
+
+    .category-option input[type="radio"]:checked ~ .cat-label { font-weight: 600; color: var(--color-text-primary); }
+    .category-option.medicine  input[type="radio"]:checked ~ .cat-dot { background: var(--color-accent); border-color: var(--color-accent); }
+    .category-option.supplement input[type="radio"]:checked ~ .cat-dot { background: var(--color-supplement); border-color: var(--color-supplement); }
+
+    /* Quick tags */
+    .quick-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      min-height: 28px;
+    }
+
+    .quick-tag {
+      background: var(--color-primary-light);
+      color: var(--color-primary-dark);
+      border: 1px solid rgba(42,157,143,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition);
+      white-space: nowrap;
+    }
+
+    .quick-tag:hover {
+      background: var(--color-primary);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .quick-tags-empty {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      line-height: 28px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: transform var(--transition), background var(--transition), box-shadow var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: var(--color-primary);
+      color: #fff;
+      padding: 10px 20px;
+      font-size: 0.88rem;
+      box-shadow: 0 2px 8px rgba(42,157,143,0.28);
+    }
+
+    .btn-primary:hover { background: var(--color-primary-dark); box-shadow: 0 4px 12px rgba(42,157,143,0.35); }
+
+    .btn-secondary {
+      background: var(--color-primary-light);
+      color: var(--color-primary-dark);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      border: 1.5px solid rgba(42,157,143,0.25);
+    }
+
+    .btn-secondary:hover { background: var(--color-primary); color: #fff; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--color-text-muted);
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    .btn-ghost:hover { color: var(--color-error); background: rgba(214,40,40,0.06); }
+
+    .btn-submit-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .btn-submit-row .btn-primary {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      border-radius: var(--radius-md);
+    }
+
+    /* ===== Filter ===== */
+    .filter-section {}
+
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--color-text-muted);
+      pointer-events: none;
+      font-size: 0.9rem;
+    }
+
+    .search-input {
+      padding-left: 34px !important;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--color-text-muted);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .search-clear.visible { display: flex; }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-tab {
+      flex: 1;
+      background: var(--color-primary-light);
+      border: 1.5px solid rgba(42,157,143,0.18);
+      border-radius: var(--radius-sm);
+      padding: 8px 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+
+    .filter-tab.active {
+      background: var(--color-primary);
+      color: #fff;
+      border-color: var(--color-primary);
+    }
+
+    .filter-tab:hover:not(.active) {
+      background: rgba(42,157,143,0.15);
+    }
+
+    /* ===== Record List ===== */
+    .list-section { margin-top: 14px; }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .list-count {
+      font-size: 0.78rem;
+      color: var(--color-text-muted);
+      font-weight: 500;
+    }
+
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Record Card */
+    .record-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      padding: 14px 14px 12px;
+      border-left: 3px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: box-shadow var(--transition), transform var(--transition);
+      animation: slideIn 0.22s ease;
+    }
+
+    .record-card:hover {
+      box-shadow: 0 4px 16px rgba(42,157,143,0.14), 0 2px 6px rgba(0,0,0,0.08);
+      transform: translateY(-1px);
+    }
+
+    .record-card.category-medicine  { border-left-color: var(--color-accent); }
+    .record-card.category-supplement { border-left-color: var(--color-primary); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .record-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .record-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .record-cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .category-medicine  .record-cat-dot { background: var(--color-accent); }
+    .category-supplement .record-cat-dot { background: var(--color-primary); }
+
+    .record-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .record-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .record-datetime {
+      font-size: 0.78rem;
+      color: var(--color-text-secondary);
+      font-weight: 500;
+    }
+
+    .record-relative {
+      font-size: 0.74rem;
+      color: var(--color-text-muted);
+      background: var(--color-bg);
+      border-radius: 10px;
+      padding: 2px 8px;
+    }
+
+    .record-memo {
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      line-height: 1.5;
+      border-top: 1px solid var(--color-border);
+      padding-top: 6px;
+      word-break: break-word;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--color-text-muted);
+    }
+
+    .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .empty-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .empty-sub {
+      font-size: 0.8rem;
+    }
+
+    /* ===== Toast ===== */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+      width: calc(100% - 24px);
+      max-width: 440px;
+    }
+
+    .toast {
+      background: var(--color-text-primary);
+      color: #fff;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.22);
+      pointer-events: all;
+      animation: toastIn 0.26s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .toast.toast-success { background: var(--color-primary-dark); }
+    .toast.toast-error   { background: var(--color-error); }
+    .toast.toast-undo    { background: #2C3E50; }
+
+    .toast.toast-out {
+      animation: toastOut 0.22s ease forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to   { opacity: 0; transform: translateY(10px) scale(0.95); }
+    }
+
+    .toast-undo-btn {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      transition: background var(--transition);
+    }
+
+    .toast-undo-btn:hover { background: rgba(255,255,255,0.35); }
+
+    /* ===== Responsive tweaks ===== */
+    @media (max-width: 360px) {
+      .app-header { padding: 0 16px; }
+      .card { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header" role="banner">
+    <h1 class="app-title">服用記録</h1>
+    <div class="header-badge" id="todayBadge" aria-label="本日の服用件数">0</div>
+  </header>
+
+  <main class="app-wrapper" role="main">
+
+    <!-- Input Form -->
+    <section class="card form-section" aria-label="服用記録入力">
+
+      <!-- Medicine Name -->
+      <div class="form-group" style="margin-bottom:6px;">
+        <label for="inputName">薬・サプリ名 <span style="color:var(--color-error)">*</span></label>
+        <input type="text" id="inputName" placeholder="例：ビタミンC" autocomplete="off" aria-required="true" aria-describedby="nameError">
+        <div class="error-msg" id="nameError" role="alert" aria-live="polite"></div>
+      </div>
+
+      <!-- Quick Tags -->
+      <div aria-label="クイック入力">
+        <div class="quick-label">クイック入力</div>
+        <div class="quick-tags" id="quickTags" role="list" aria-label="よく使う薬名"></div>
+      </div>
+
+      <!-- Category -->
+      <div style="margin-bottom:10px;">
+        <label style="margin-bottom:6px;display:block;">カテゴリ</label>
+        <div class="category-row" role="radiogroup" aria-label="カテゴリ選択">
+          <label class="category-option medicine">
+            <input type="radio" name="category" value="medicine" id="catMedicine" checked>
+            <span class="cat-dot"></span>
+            <span class="cat-label">薬</span>
+          </label>
+          <label class="category-option supplement">
+            <input type="radio" name="category" value="supplement" id="catSupplement">
+            <span class="cat-dot"></span>
+            <span class="cat-label">サプリ</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- DateTime Row -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inputDatetime">服用日時 <span style="color:var(--color-error)">*</span></label>
+          <input type="datetime-local" id="inputDatetime" aria-required="true" aria-describedby="datetimeError">
+          <div class="error-msg" id="datetimeError" role="alert" aria-live="polite"></div>
+        </div>
+        <button class="btn btn-secondary" id="btnNow" type="button" aria-label="現在の日時をセット" style="margin-bottom:19px;flex-shrink:0;">
+          今すぐ
+        </button>
+      </div>
+
+      <!-- Memo -->
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="inputMemo">メモ（任意）</label>
+        <textarea id="inputMemo" placeholder="食後、食前、用量など..." rows="2" aria-label="メモ"></textarea>
+      </div>
+
+      <!-- Submit -->
+      <div class="btn-submit-row">
+        <button class="btn btn-primary" id="btnAdd" type="button" aria-label="服用記録を追加">
+          <span>＋</span> 記録を追加
+        </button>
+      </div>
+    </section>
+
+    <!-- Filter -->
+    <section class="card filter-section" aria-label="フィルター">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="text"
+          class="search-input"
+          id="searchInput"
+          placeholder="薬名・メモで検索…"
+          autocomplete="off"
+          aria-label="フリーワード検索"
+        >
+        <button class="search-clear" id="searchClear" type="button" aria-label="検索をクリア" title="クリア">✕</button>
+      </div>
+      <div class="filter-tabs" role="tablist" aria-label="期間フィルター">
+        <button class="filter-tab active" data-filter="today" role="tab" aria-selected="true">今日</button>
+        <button class="filter-tab" data-filter="week" role="tab" aria-selected="false">今週</button>
+        <button class="filter-tab" data-filter="all" role="tab" aria-selected="false">すべて</button>
+      </div>
+    </section>
+
+    <!-- Record List -->
+    <section class="list-section" aria-label="服用記録一覧">
+      <div class="list-header">
+        <span class="list-count" id="listCount" aria-live="polite"></span>
+      </div>
+      <div class="record-list" id="recordList" role="list" aria-label="服用記録リスト"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="assertive" aria-atomic="false"></div>
+
+  <script>
+  'use strict';
+
+  /* ===================================================
+     Storage Module
+  =================================================== */
+  const Storage = (() => {
+    const RECORDS_KEY = 'medlog_records';
+    const QUICK_KEY   = 'medlog_quickitems';
+    const QUICK_MAX   = 10;
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+    }
+
+    function addRecord(record) {
+      const records = getRecords();
+      records.unshift(record);
+      saveRecords(records);
+    }
+
+    function deleteRecord(id) {
+      const records = getRecords().filter(r => r.id !== id);
+      saveRecords(records);
+    }
+
+    function restoreRecord(record) {
+      const records = getRecords();
+      // Insert at correct position by takenAt desc
+      const idx = records.findIndex(r => r.takenAt <= record.takenAt);
+      if (idx === -1) records.push(record);
+      else records.splice(idx, 0, record);
+      saveRecords(records);
+    }
+
+    function getQuickItems() {
+      try {
+        return JSON.parse(localStorage.getItem(QUICK_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function touchQuickItem(name) {
+      let items = getQuickItems().filter(i => i !== name);
+      items.unshift(name);
+      if (items.length > QUICK_MAX) items = items.slice(0, QUICK_MAX);
+      localStorage.setItem(QUICK_KEY, JSON.stringify(items));
+    }
+
+    return { getRecords, saveRecords, addRecord, deleteRecord, restoreRecord, getQuickItems, touchQuickItem };
+  })();
+
+  /* ===================================================
+     DateUtils Module
+  =================================================== */
+  const DateUtils = (() => {
+
+    function nowLocalISO() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatDisplay(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d)) return isoStr;
+      const pad = n => String(n).padStart(2, '0');
+      const weekdays = ['日','月','火','水','木','金','土'];
+      return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}(${weekdays[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function relativeTime(isoStr) {
+      if (!isoStr) return '';
+      const now  = Date.now();
+      const then = new Date(isoStr).getTime();
+      if (isNaN(then)) return '';
+      const diff = now - then; // ms
+      const absD = Math.abs(diff);
+
+      if (absD < 60_000)            return 'たった今';
+      if (absD < 3_600_000)         return `${Math.round(absD/60_000)}分${diff>0?'前':'後'}`;
+      if (absD < 86_400_000)        return `${Math.round(absD/3_600_000)}時間${diff>0?'前':'後'}`;
+      if (absD < 86_400_000 * 30)   return `${Math.round(absD/86_400_000)}日${diff>0?'前':'後'}`;
+      if (absD < 86_400_000 * 365)  return `${Math.round(absD/(86_400_000*30))}ヶ月${diff>0?'前':'後'}`;
+      return `${Math.round(absD/(86_400_000*365))}年${diff>0?'前':'後'}`;
+    }
+
+    function isToday(isoStr) {
+      if (!isoStr) return false;
+      const d   = new Date(isoStr);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear()
+          && d.getMonth()    === now.getMonth()
+          && d.getDate()     === now.getDate();
+    }
+
+    function isThisWeek(isoStr) {
+      if (!isoStr) return false;
+      const d       = new Date(isoStr).getTime();
+      const now     = Date.now();
+      const weekAgo = now - 7 * 86_400_000;
+      return d >= weekAgo && d <= now;
+    }
+
+    return { nowLocalISO, formatDisplay, relativeTime, isToday, isThisWeek };
+  })();
+
+  /* ===================================================
+     Validator Module
+  =================================================== */
+  const Validator = (() => {
+
+    function validateName(value) {
+      const v = value.trim();
+      if (!v) return '薬・サプリ名を入力してください';
+      if (v.length > 60) return '60文字以内で入力してください';
+      return null;
+    }
+
+    function validateDatetime(value) {
+      if (!value) return '服用日時を選択してください';
+      const d = new Date(value);
+      if (isNaN(d)) return '有効な日時を入力してください';
+      return null;
+    }
+
+    return { validateName, validateDatetime };
+  })();
+
+  /* ===================================================
+     Renderer Module
+  =================================================== */
+  const Renderer = (() => {
+
+    function renderQuickTags(container, items, onSelect) {
+      container.innerHTML = '';
+      if (!items.length) {
+        const em = document.createElement('span');
+        em.className = 'quick-tags-empty';
+        em.textContent = '記録を追加するとここに表示されます';
+        container.appendChild(em);
+        return;
+      }
+      items.forEach(name => {
+        const tag = document.createElement('button');
+        tag.className   = 'quick-tag';
+        tag.textContent = name;
+        tag.type        = 'button';
+        tag.setAttribute('role', 'listitem');
+        tag.setAttribute('aria-label', `${name}をセット`);
+        tag.addEventListener('click', () => onSelect(name));
+        container.appendChild(tag);
+      });
+    }
+
+    function renderRecords(container, records, onDelete) {
+      container.innerHTML = '';
+      if (!records.length) {
+        container.innerHTML = `
+          <div class="empty-state" role="status">
+            <span class="empty-icon" aria-hidden="true">💊</span>
+            <div class="empty-title">記録がありません</div>
+            <div class="empty-sub">上のフォームから服用記録を追加してください</div>
+          </div>`;
+        return;
+      }
+      records.forEach(record => {
+        const card = createRecordCard(record, onDelete);
+        container.appendChild(card);
+      });
+    }
+
+    function createRecordCard(record, onDelete) {
+      const card = document.createElement('div');
+      card.className = `record-card category-${record.category || 'medicine'}`;
+      card.setAttribute('role', 'listitem');
+      card.dataset.id = record.id;
+
+      const memoHTML = record.memo
+        ? `<div class="record-memo" aria-label="メモ">${escapeHTML(record.memo)}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="record-card-top">
+          <div class="record-name-row">
+            <span class="record-cat-dot" aria-hidden="true"></span>
+            <span class="record-name">${escapeHTML(record.name)}</span>
+          </div>
+          <div class="record-actions">
+            <button class="btn btn-ghost delete-btn"
+              data-id="${record.id}"
+              aria-label="${escapeHTML(record.name)}の記録を削除"
+              title="削除">🗑</button>
+          </div>
+        </div>
+        <div class="record-card-meta">
+          <span class="record-datetime" aria-label="服用日時">${DateUtils.formatDisplay(record.takenAt)}</span>
+          <span class="record-relative" aria-label="相対時間" id="rel-${record.id}">${DateUtils.relativeTime(record.takenAt)}</span>
+        </div>
+        ${memoHTML}
+      `;
+
+      card.querySelector('.delete-btn').addEventListener('click', () => onDelete(record));
+      return card;
+    }
+
+    function updateTodayBadge(el, count) {
+      el.textContent = `今日 ${count}件`;
+      el.classList.remove('bump');
+      void el.offsetWidth; // reflow
+      el.classList.add('bump');
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g,  '&amp;')
+        .replace(/</g,  '&lt;')
+        .replace(/>/g,  '&gt;')
+        .replace(/"/g,  '&quot;')
+        .replace(/'/g,  '&#39;')
+        .replace(/\n/g, '<br>');
+    }
+
+    return { renderQuickTags, renderRecords, createRecordCard, updateTodayBadge, escapeHTML };
+  })();
+
+  /* ===================================================
+     Toast Module
+  =================================================== */
+  const Toast = (() => {
+    const container = document.getElementById('toastContainer');
+    let _undoTimer  = null;
+    let _activeUndo = null;
+
+    function show({ message, type = 'success', duration = 3000, undoCallback = null }) {
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.setAttribute('role', 'status');
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      toast.appendChild(msgSpan);
+
+      if (undoCallback) {
+        const btn = document.createElement('button');
+        btn.className   = 'toast-undo-btn';
+        btn.textContent = '元に戻す';
+        btn.type        = 'button';
+        btn.addEventListener('click', () => {
+          clearTimeout(_undoTimer);
+          undoCallback();
+          dismiss(toast);
+        });
+        toast.appendChild(btn);
+        _activeUndo = { toast, cb: undoCallback };
+      }
+
+      container.appendChild(toast);
+
+      _undoTimer = setTimeout(() => dismiss(toast), duration);
+      return toast;
+    }
+
+    function dismiss(toast) {
+      if (!toast.parentNode) return;
+      toast.classList.add('toast-out');
+      setTimeout(() => toast.remove(), 250);
+    }
+
+    function dismissAll() {
+      [...container.children].forEach(t => dismiss(t));
+    }
+
+    return { show, dismiss, dismissAll };
+  })();
+
+  /* ===================================================
+     App State & Controller
+  =================================================== */
+  const App = (() => {
+
+    // State
+    let state = {
+      currentFilter: 'today',
+      searchQuery:   '',
+      pendingDelete: null,
+      debounceTimer: null,
+      relativeTimer: null,
+    };
+
+    // DOM refs
+    const $ = id => document.getElementById(id);
+
+    const inputName     = $('inputName');
+    const inputDatetime = $('inputDatetime');
+    const inputMemo     = $('inputMemo');
+    const btnNow        = $('btnNow');
+    const btnAdd        = $('btnAdd');
+    const quickTagsEl   = $('quickTags');
+    const searchInput   = $('searchInput');
+    const searchClear   = $('searchClear');
+    const filterTabs    = document.querySelectorAll('.filter-tab');
+    const recordListEl  = $('recordList');
+    const todayBadge    = $('todayBadge');
+    const listCount     = $('listCount');
+
+    /* ---- helpers ---- */
+    function getCategoryValue() {
+      return document.querySelector('input[name="category"]:checked')?.value || 'medicine';
+    }
+
+    function getFilteredRecords() {
+      let records = Storage.getRecords();
+
+      // Filter by tab
+      if (state.currentFilter === 'today') {
+        records = records.filter(r => DateUtils.isToday(r.takenAt));
+      } else if (state.currentFilter === 'week') {
+        records = records.filter(r => DateUtils.isThisWeek(r.takenAt));
+      }
+
+      // Search filter
+      const q = state.searchQuery.toLowerCase().trim();
+      if (q) {
+        records = records.filter(r =>
+          r.name.toLowerCase().includes(q) ||
+          (r.memo || '').toLowerCase().includes(q)
+        );
+      }
+
+      // Sort by takenAt desc
+      records.sort((a, b) => new Date(b.takenAt) - new Date(a.takenAt));
+      return records;
+    }
+
+    function getTodayCount() {
+      return Storage.getRecords().filter(r => DateUtils.isToday(r.takenAt)).length;
+    }
+
+    /* ---- render ---- */
+    function renderAll() {
+      const records = getFilteredRecords();
+
+      Renderer.renderRecords(recordListEl, records, handleDeleteRecord);
+      Renderer.renderQuickTags(quickTagsEl, Storage.getQuickItems(), handleQuickTagSelect);
+      Renderer.updateTodayBadge(todayBadge, getTodayCount());
+
+      const total = records.length;
+      listCount.textContent = total ? `${total}件表示` : '';
+
+      // Start relative time refresh
+      startRelativeTimer();
+    }
+
+    function startRelativeTimer() {
+      if (state.relativeTimer) clearInterval(state.relativeTimer);
+      state.relativeTimer = setInterval(() => {
+        document.querySelectorAll('[id^="rel-"]').forEach(el => {
+          const id = el.id.replace('rel-', '');
+          const records = Storage.getRecords();
+          const r = records.find(x => x.id === id);
+          if (r) el.textContent = DateUtils.relativeTime(r.takenAt);
+        });
+      }, 30_000);
+    }
+
+    /* ---- form validation ---- */
+    function showError(inputEl, errorEl, msg) {
+      errorEl.textContent = msg || '';
+      if (msg) {
+        inputEl.classList.add('error');
+        inputEl.setAttribute('aria-invalid', 'true');
+      } else {
+        inputEl.classList.remove('error');
+        inputEl.removeAttribute('aria-invalid');
+      }
+    }
+
+    function validateForm() {
+      const nameErr = Validator.validateName(inputName.value);
+      const dtErr   = Validator.validateDatetime(inputDatetime.value);
+
+      showError(inputName,     $('nameError'),     nameErr);
+      showError(inputDatetime, $('datetimeError'), dtErr);
+
+      return !nameErr && !dtErr;
+    }
+
+    /* ---- handlers ---- */
+    function handleAddRecord() {
+      if (!validateForm()) return;
+
+      const name     = inputName.value.trim();
+      const takenAt  = inputDatetime.value; // ISO local string
+      const memo     = inputMemo.value.trim();
+      const category = getCategoryValue();
+
+      const record = {
+        id:        crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        name,
+        takenAt,
+        createdAt: new Date().toISOString(),
+        memo,
+        category,
+      };
+
+      Storage.addRecord(record);
+      Storage.touchQuickItem(name);
+
+      // Reset form
+      inputName.value     = '';
+      inputMemo.value     = '';
+      showError(inputName,     $('nameError'),     null);
+      showError(inputDatetime, $('datetimeError'), null);
+      // Keep datetime as-is for convenience
+
+      renderAll();
+
+      Toast.show({ message: `「${name}」を記録しました`, type: 'success', duration: 2800 });
+
+      inputName.focus();
+    }
+
+    function handleDeleteRecord(record) {
+      // Dismiss any existing undo toast
+      Toast.dismissAll();
+
+      state.pendingDelete = record;
+      Storage.deleteRecord(record.id);
+      renderAll();
+
+      Toast.show({
+        message:      `「${record.name}」を削除しました`,
+        type:         'undo',
+        duration:     5000,
+        undoCallback: () => {
+          Storage.restoreRecord(record);
+          state.pendingDelete = null;
+          renderAll();
+          Toast.show({ message: '削除を取り消しました', type: 'success', duration: 2000 });
+        },
+      });
+    }
+
+    function handleQuickTagSelect(name) {
+      inputName.value = name;
+      showError(inputName, $('nameError'), null);
+      inputName.focus();
+    }
+
+    function handleSearchInput() {
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => {
+        state.searchQuery = searchInput.value;
+        searchClear.classList.toggle('visible', !!searchInput.value);
+        renderAll();
+      }, 300);
+    }
+
+    function handleFilterTab(tab) {
+      state.currentFilter = tab.dataset.filter;
+      filterTabs.forEach(t => {
+        t.classList.toggle('active', t === tab);
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      });
+      renderAll();
+    }
+
+    /* ---- init ---- */
+    function init() {
+      // Set default datetime to now
+      inputDatetime.value = DateUtils.nowLocalISO();
+
+      // Events: Now button
+      btnNow.addEventListener('click', () => {
+        inputDatetime.value = DateUtils.nowLocalISO();
+        showError(inputDatetime, $('datetimeError'), null);
+      });
+
+      // Events: Add button
+      btnAdd.addEventListener('click', handleAddRecord);
+
+      // Events: Enter key in name field
+      inputName.addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleAddRecord();
+      });
+
+      // Events: clear errors on input
+      inputName.addEventListener('input', () => {
+        if (inputName.value.trim()) showError(inputName, $('nameError'), null);
+      });
+
+      inputDatetime.addEventListener('change', () => {
+        if (inputDatetime.value) showError(inputDatetime, $('datetimeError'), null);
+      });
+
+      // Events: Search
+      searchInput.addEventListener('input', handleSearchInput);
+
+      searchClear.addEventListener('click', () => {
+        searchInput.value   = '';
+        state.searchQuery   = '';
+        searchClear.classList.remove('visible');
+        renderAll();
+        searchInput.focus();
+      });
+
+      // Events: Filter tabs
+      filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => handleFilterTab(tab));
+      });
+
+      // Initial render
+      renderAll();
+    }
+
+    return { init };
+  })();
+
+  // Boot
+  document.addEventListener('DOMContentLoaded', () => App.init());
+
+  // Service Worker 登録（PWA オフライン対応）
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+  </script>
+</body>
+</html>

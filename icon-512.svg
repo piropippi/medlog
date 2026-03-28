@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- 背景 -->
+  <rect width="512" height="512" rx="100" fill="#2A9D8F"/>
+  <!-- カプセル左半分 -->
+  <ellipse cx="210" cy="256" rx="96" ry="58" fill="#ffffff" opacity="0.95"/>
+  <rect x="210" y="198" width="48" height="116" fill="#ffffff" opacity="0.95"/>
+  <!-- カプセル右半分 -->
+  <rect x="254" y="198" width="48" height="116" fill="#E76F51"/>
+  <ellipse cx="302" cy="256" rx="96" ry="58" fill="#E76F51"/>
+  <!-- 中央線 -->
+  <rect x="250" y="198" width="12" height="116" fill="#1E7268" opacity="0.3"/>
+  <!-- 小さな丸（サプリ） -->
+  <circle cx="256" cy="362" r="26" fill="#ffffff" opacity="0.7"/>
+  <circle cx="200" cy="395" r="18" fill="#E8F7F5" opacity="0.6"/>
+  <circle cx="312" cy="395" r="18" fill="#E8F7F5" opacity="0.6"/>
+</svg>
